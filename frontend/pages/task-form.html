@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Task Form</title>
+  <link rel="stylesheet" href="../css/dashboard.css">
+</head>
+<body>
+
+<div class="app-layout">
+
+  <aside class="sidebar">
+    <div class="logo">Taskboard</div>
+
+    <nav>
+      <a href="dashboard.html" class="active">Board</a>
+      <a>Projects</a>
+      <a>Tasks</a>
+      <a>Reports</a>
+    </nav>
+  </aside>
+
+  <main class="main-content">
+    <header class="topbar">
+      <div>
+        <h1 id="formTitle">Create Task</h1>
+        <p>Krijo ose edito një task</p>
+      </div>
+    </header>
+
+    <form id="taskForm" class="form-card">
+
+      <div class="form-group">
+        <label>Project</label>
+        <select id="project_id" required></select>
+      </div>
+
+      <div class="form-group">
+        <label>Title</label>
+        <input type="text" id="title" required>
+      </div>
+
+      <div class="form-group">
+        <label>Description</label>
+        <textarea id="description"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Priority</label>
+        <select id="priority">
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Status</label>
+        <select id="status">
+          <option value="todo">To Do</option>
+          <option value="in_progress">In Progress</option>
+          <option value="in_review">In Review</option>
+          <option value="done">Done</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Assigned To</label>
+        <select id="assigned_to"></select>
+      </div>
+
+      <div class="form-group">
+        <label>Reviewer</label>
+        <select id="reviewer_id"></select>
+      </div>
+
+      <div class="form-group">
+        <label>Due Date</label>
+        <input type="date" id="due_date">
+      </div>
+
+      <button type="submit" class="save-btn">Save Task</button>
+
+    </form>
+  </main>
+
+</div>
+
+<script src="../js/task-form.js"></script>
+</body>
+</html>

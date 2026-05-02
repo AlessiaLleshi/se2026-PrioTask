@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Taskboard | Dashboard</title>
+    <link rel="stylesheet" href="../css/dashboard.css" />
+  </head>
+  <body>
+    <div class="app-layout">
+      <aside class="sidebar">
+        <div class="logo">Taskboard</div>
+
+        <nav>
+          <a class="active">Board</a>
+          <a>Projects</a>
+          <a>Tasks</a>
+          <a>Reports</a>
+        </nav>
+
+        <button id="logoutBtn">Logout</button>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div>
+            <h1 id="title">Dashboard</h1>
+            <p id="subtitle">Manage your projects and tasks</p>
+          </div>
+          <button id="openModalBtn" class="create-btn">+ Create Task</button>
+        </header>
+
+        <section class="filters">
+          <input type="text" id="searchInput" placeholder="Search tasks..." />
+
+          <select id="priorityFilter">
+            <option value="">All priorities</option>
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </select>
+
+          <select id="projectFilter">
+            <option value="">All projects</option>
+          </select>
+        </section>
+
+        <section class="board">
+          <div id="taskModal" class="modal hidden">
+            <div class="modal-content">
+              <h2 id="modalTitle">Create Task</h2>
+
+              <form id="modalTaskForm">
+                <select id="m_project_id"></select>
+
+                <input type="text" id="m_title" placeholder="Title" required />
+
+                <textarea
+                  id="m_description"
+                  placeholder="Description"
+                ></textarea>
+
+                <select id="m_priority">
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                </select>
+
+                <select id="m_status">
+                  <option value="todo">To Do</option>
+                  <option value="in_progress">In Progress</option>
+                  <option value="in_review">In Review</option>
+                  <option value="done">Done</option>
+                </select>
+
+                <select id="m_assigned_to"></select>
+                <select id="m_reviewer_id"></select>
+
+                <input type="date" id="m_due_date" class="date-input" />
+
+                <div id="commentsSection" class="comments-section hidden">
+                  <h3>Comments</h3>
+                
+                  <div id="commentsList" class="comments-list"></div>
+                
+                  <div class="comment-form">
+                    <textarea id="commentInput" placeholder="Write a comment..."></textarea>
+                    <button type="button" id="addCommentBtn" class="btn btn-primary">Add Comment</button>
+                  </div>
+                </div>
+
+                <div id="activitySection" class="activity-section hidden">
+                  <h3>Activity</h3>
+                  <div id="activityList" class="activity-list"></div>
+                </div>
+              </form>
+              <div class="modal-actions">
+                <button type="submit" form="modalTaskForm" class="btn btn-primary">Save</button>                <button type="button" id="deleteTaskBtn" class="btn btn-danger">Delete</button>
+                <button type="button" id="closeModal" class="btn btn-secondary">Cancel</button>
+              </div>
+            </div>
+          </div>
+          <div class="column">
+            <h2>To Do</h2>
+            <div id="todoTasks" class="task-list" data-status="todo"></div>
+          </div>
+
+          <div class="column">
+            <h2>In Progress</h2>
+            <div
+              id="progressTasks"
+              class="task-list"
+              data-status="in_progress"
+            ></div>
+          </div>
+
+          <div class="column">
+            <h2>In Review</h2>
+            <div
+              id="reviewTasks"
+              class="task-list"
+              data-status="in_review"
+            ></div>
+          </div>
+
+          <div class="column">
+            <h2>Done</h2>
+            <div id="doneTasks" class="task-list" data-status="done"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="../js/dashboard.js"></script>
+  </body>
+</html>
