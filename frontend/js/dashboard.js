@@ -1,13 +1,18 @@
+import {
+  getBoardTasks,
+  updateTaskStatus
+} from "./taskApi.js";
+
+import {
+  renderTasks,
+  loadProjectFilter
+} from "./taskUI.js";
+
 const params = new URLSearchParams(window.location.search);
 const role = params.get("role");
 
 const title = document.getElementById("title");
 const subtitle = document.getElementById("subtitle");
-
-const todoTasks = document.getElementById("todoTasks");
-const progressTasks = document.getElementById("progressTasks");
-const reviewTasks = document.getElementById("reviewTasks");
-const doneTasks = document.getElementById("doneTasks");
 
 const modal = document.getElementById("taskModal");
 const openModalBtn = document.getElementById("openModalBtn");
@@ -15,13 +20,10 @@ const closeModalBtn = document.getElementById("closeModal");
 const deleteTaskBtn = document.getElementById("deleteTaskBtn");
 const modalForm = document.getElementById("modalTaskForm");
 
-let editingTaskId = null;
-
 const searchInput = document.getElementById("searchInput");
 const priorityFilter = document.getElementById("priorityFilter");
 const projectFilter = document.getElementById("projectFilter");
-
-let allTasks = [];
+const assignedFilter = document.getElementById("assignedFilter");
 
 const commentsSection = document.getElementById("commentsSection");
 const commentsList = document.getElementById("commentsList");
@@ -31,77 +33,102 @@ const addCommentBtn = document.getElementById("addCommentBtn");
 const activitySection = document.getElementById("activitySection");
 const activityList = document.getElementById("activityList");
 
-if (role === "manager") {
-  title.textContent = "Manager Board";
-  subtitle.textContent = "Projektet dhe task-et që menaxhon";
-} else {
-  title.textContent = "Employee Board";
-  subtitle.textContent = "Task-et e tua dhe task-et e ekipit";
-}
+const filesSection = document.getElementById("filesSection");
+const fileList = document.getElementById("fileList");
+const fileInput = document.getElementById("fileInput");
+const uploadFileBtn = document.getElementById("uploadFileBtn");
 
-const createBtn = document.getElementById("openModalBtn");
+const chooseFileBtn = document.getElementById("chooseFileBtn");
+const fileName = document.getElementById("fileName");
 
-if (role !== "manager") {
-  createBtn.style.display = "none";
-}
+const openProjectModalBtn = document.getElementById("openProjectModalBtn");
+const projectModal = document.getElementById("projectModal");
+const closeProjectModal = document.getElementById("closeProjectModal");
+const projectForm = document.getElementById("projectForm");
 
+let allTasks = [];
+let editingTaskId = null;
+let isDragging = false;
+
+setupRoleUI();
 loadBoardTasks();
 
+function setupRoleUI() {
+  if (role === "manager") {
+    title.textContent = "Manager Board";
+    subtitle.textContent = "Projektet dhe task-et që menaxhon";
+  } else {
+    title.textContent = "Employee Board";
+    subtitle.textContent = "Task-et e tua dhe task-et e ekipit";
+  }
+
+  const managerOnlyElements = document.querySelectorAll(".manager-only");
+
+  if (role === "manager") {
+    managerOnlyElements.forEach(el => {
+      el.style.display = "inline-block";
+    });
+  } else {
+    managerOnlyElements.forEach(el => {
+      el.style.display = "none";
+    });
+  }
+}
+
 async function loadBoardTasks() {
-  const response = await fetch("/taskboard/backend/tasks/get_board_tasks.php");
-  allTasks = await response.json();
+  allTasks = await getBoardTasks();
 
   renderTasks(allTasks);
   loadProjectFilter(allTasks);
-}
-
-function renderTasks(tasks) {
-  todoTasks.innerHTML = "";
-  progressTasks.innerHTML = "";
-  reviewTasks.innerHTML = "";
-  doneTasks.innerHTML = "";
-
-  tasks.forEach(task => {
-    const card = createTaskCard(task);
-
-    if (task.status === "todo") {
-      todoTasks.innerHTML += card;
-    } else if (task.status === "in_progress") {
-      progressTasks.innerHTML += card;
-    } else if (task.status === "in_review") {
-      reviewTasks.innerHTML += card;
-    } else if (task.status === "done") {
-      doneTasks.innerHTML += card;
-    }
-  });
-
+  loadAssignedFilter();
   enableDragAndDrop();
 }
 
-function createTaskCard(task) {
-  return `
-    <div 
-      class="task-card" 
-      draggable="true"
-      data-task-id="${task.task_id}"
-    >
-      <h3>${task.title}</h3>
-      <p>${task.description || "Pa përshkrim"}</p>
-      <span class="badge ${task.priority}">${task.priority}</span>
-    </div>
-  `;
+function applyFilters() {
+  const searchValue = searchInput.value.toLowerCase();
+  const priorityValue = priorityFilter.value;
+  const projectValue = projectFilter.value;
+  const assignedValue = assignedFilter.value;
+
+  const filtered = allTasks.filter(task => {
+    const matchesSearch =
+      task.title.toLowerCase().includes(searchValue) ||
+      (task.description || "").toLowerCase().includes(searchValue);
+
+    const matchesPriority =
+      priorityValue === "" || task.priority === priorityValue;
+
+    const matchesProject =
+      projectValue === "" || String(task.project_id) === projectValue;
+
+    const matchesAssigned =
+      assignedValue === "" || String(task.assigned_to) === assignedValue;
+
+    return (
+      matchesSearch &&
+      matchesPriority &&
+      matchesProject &&
+      matchesAssigned
+    );
+  });
+
+  renderTasks(filtered);
 }
 
-function openTask(taskId) {
-  window.location.href = `task-details.html?id=${taskId}`;
+async function loadAssignedFilter() {
+  const res = await fetch("/taskboard/backend/api/users/get_users.php");
+  const users = await res.json();
+
+  assignedFilter.innerHTML = `<option value="">All assignees</option>`;
+
+  users.forEach(user => {
+    if (user.role === "employee") {
+      assignedFilter.innerHTML += `
+        <option value="${user.user_id}">${user.full_name}</option>
+      `;
+    }
+  });
 }
-
-document.getElementById("logoutBtn").addEventListener("click", async function () {
-  await fetch("/taskboard/backend/auth/logout.php");
-  window.location.href = "login.html";
-});
-
-let isDragging = false;
 
 function enableDragAndDrop() {
   const cards = document.querySelectorAll(".task-card");
@@ -117,10 +144,10 @@ function enableDragAndDrop() {
 
     card.addEventListener("dragstart", function (e) {
       isDragging = true;
-    
+
       e.dataTransfer.effectAllowed = "move";
       e.dataTransfer.setData("text/plain", card.dataset.taskId);
-    
+
       card.classList.add("dragging");
     });
 
@@ -150,7 +177,7 @@ function enableDragAndDrop() {
       const newStatus = list.dataset.status;
 
       if (!taskId || !newStatus) {
-        alert("Task ID ose status mungon");
+        showToast("Task ID ose status mungon", "error");
         return;
       }
 
@@ -160,7 +187,11 @@ function enableDragAndDrop() {
         list.appendChild(draggingCard);
       }
 
-      await updateTaskStatus(taskId, newStatus);
+      const result = await updateTaskStatus(taskId, newStatus);
+
+      if (!result.success) {
+        showToast("Statusi nuk u perditesua", "error");
+      }
 
       lists.forEach(l => l.classList.remove("drag-over"));
 
@@ -168,26 +199,6 @@ function enableDragAndDrop() {
     });
   });
 }
-
-async function updateTaskStatus(taskId, newStatus) {
-  const response = await fetch("/taskboard/backend/tasks/update_task_status.php", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      task_id: taskId,
-      status: newStatus
-    })
-  });
-
-  const result = await response.json();
-
-  if (!result.success) {
-    alert(result.error || "Statusi nuk u përditësua");
-  }
-}
-
 
 openModalBtn.addEventListener("click", async () => {
   editingTaskId = null;
@@ -197,13 +208,17 @@ openModalBtn.addEventListener("click", async () => {
 
   document.getElementById("m_project_id").disabled = false;
 
-  deleteTaskBtn.style.display = "none"; 
+  deleteTaskBtn.style.display = "none";
   modal.classList.remove("hidden");
 
   commentsSection.classList.add("hidden");
   commentInput.value = "";
 
   activitySection.classList.add("hidden");
+
+  filesSection.classList.add("hidden");
+  fileInput.value = "";
+  fileName.textContent = "No file selected";
 
   await loadModalData();
 });
@@ -218,7 +233,7 @@ async function loadModalData() {
 }
 
 async function loadProjectsModal() {
-  const res = await fetch("/taskboard/backend/projects/get_projects.php");
+  const res = await fetch("/taskboard/backend/api/projects/get_projects.php");
   const data = await res.json();
 
   const select = document.getElementById("m_project_id");
@@ -233,7 +248,7 @@ async function loadProjectsModal() {
 }
 
 async function loadUsersModal() {
-  const res = await fetch("/taskboard/backend/users/get_users.php");
+  const res = await fetch("/taskboard/backend/api/users/get_users.php");
   const data = await res.json();
 
   const assigned = document.getElementById("m_assigned_to");
@@ -251,6 +266,10 @@ async function loadUsersModal() {
 modalForm.addEventListener("submit", async function (e) {
   e.preventDefault();
 
+  const saveBtn = modalForm.querySelector(".btn-primary");
+  saveBtn.disabled = true;
+  saveBtn.textContent = "Saving...";
+
   const projectSelect = document.getElementById("m_project_id");
 
   const data = {
@@ -265,30 +284,41 @@ modalForm.addEventListener("submit", async function (e) {
     due_date: document.getElementById("m_due_date").value || null
   };
 
-  const url = editingTaskId
-    ? "/taskboard/backend/tasks/update_task.php"
-    : "/taskboard/backend/tasks/create_task.php";
-
   if (!data.project_id) {
-    alert("Projekti mungon");
+    showToast("Projekti mungon", "error");
+    saveBtn.disabled = false;
+    saveBtn.textContent = "Save";
     return;
   }
-  const res = await fetch(url, {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify(data)
-  });
 
-  const result = await res.json();
+  const url = editingTaskId
+    ? "/taskboard/backend/api/tasks/update_task.php"
+    : "/taskboard/backend/api/tasks/create_task.php";
 
-  if (result.success) {
-    modal.classList.add("hidden");
-    loadBoardTasks();
-  } else {
-    alert(result.error);
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(data)
+    });
+
+    const result = await res.json();
+
+    if (result.success) {
+      showToast(result.message || "Task u ruajt me sukses", "success");
+      modal.classList.add("hidden");
+      loadBoardTasks();
+    } else {
+      showToast(result.error || "Veprimi dështoi", "error");
+    }
+
+  } catch (error) {
+    showToast("Gabim gjatë lidhjes me serverin", "error");
+  } finally {
+    saveBtn.disabled = false;
+    saveBtn.textContent = "Save";
   }
 });
-
 
 async function openEditModal(taskId) {
   editingTaskId = taskId;
@@ -296,14 +326,21 @@ async function openEditModal(taskId) {
   deleteTaskBtn.style.display = "inline-block";
   document.getElementById("modalTitle").textContent = "Edit Task";
   modal.classList.remove("hidden");
+
   commentsSection.classList.remove("hidden");
   await loadComments(taskId);
+
   activitySection.classList.remove("hidden");
   await loadActivity(taskId);
 
+  filesSection.classList.remove("hidden");
+  await loadFiles(taskId);
+
+  fileName.textContent = "No file selected";
+
   await loadUsersModal();
 
-  const res = await fetch(`/taskboard/backend/tasks/get_task_details.php?id=${taskId}`);
+  const res = await fetch(`/taskboard/backend/api/tasks/get_task_details.php?id=${taskId}`);
   const task = await res.json();
 
   const projectSelect = document.getElementById("m_project_id");
@@ -333,85 +370,51 @@ async function openEditModal(taskId) {
   document.getElementById("m_due_date").value = task.due_date || "";
 }
 
+let confirmDelete = false;
 
-function applyFilters() {
-  const searchValue = searchInput.value.toLowerCase();
-  const priorityValue = priorityFilter.value;
-  const projectValue = projectFilter.value;
-
-  const filtered = allTasks.filter(task => {
-    const matchesSearch =
-      task.title.toLowerCase().includes(searchValue) ||
-      (task.description || "").toLowerCase().includes(searchValue);
-
-    const matchesPriority =
-      priorityValue === "" || task.priority === priorityValue;
-
-    const matchesProject =
-      projectValue === "" || String(task.project_id) === projectValue;
-
-    return matchesSearch && matchesPriority && matchesProject;
-  });
-
-  renderTasks(filtered);
-}
-
-function loadProjectFilter(tasks) {
-  const uniqueProjects = [];
-
-  tasks.forEach(task => {
-    if (!uniqueProjects.some(p => p.project_id === task.project_id)) {
-      uniqueProjects.push({
-        project_id: task.project_id,
-        project_name: task.project_name || `Project ${task.project_id}`
-      });
-    }
-  });
-
-  projectFilter.innerHTML = `<option value="">All projects</option>`;
-
-  uniqueProjects.forEach(project => {
-    projectFilter.innerHTML += `
-      <option value="${project.project_id}">
-        ${project.project_name}
-      </option>
-    `;
-  });
-}
-
-searchInput.addEventListener("input", applyFilters);
-priorityFilter.addEventListener("change", applyFilters);
-projectFilter.addEventListener("change", applyFilters);
-
-deleteTaskBtn.addEventListener("click", async function () {
+deleteTaskBtn.addEventListener("click", async () => {
   if (!editingTaskId) return;
 
-  const confirmDelete = confirm("A je i/e sigurt që do ta fshish këtë task?");
+  if (!confirmDelete) {
+    confirmDelete = true;
 
-  if (!confirmDelete) return;
+    showToast("Kliko përsëri për të konfirmuar fshirjen", "info");
 
-  const res = await fetch("/taskboard/backend/tasks/delete_task.php", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      task_id: editingTaskId
-    })
-  });
+    setTimeout(() => {
+      confirmDelete = false;
+    }, 3000); // reset pas 3 sekondash
 
-  const result = await res.json();
+    return;
+  }
 
-  if (result.success) {
-    modal.classList.add("hidden");
-    loadBoardTasks();
-  } else {
-    alert(result.error);
+  try {
+    const res = await fetch("/taskboard/backend/tasks/delete_task.php", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ task_id: editingTaskId })
+    });
+
+    const result = await res.json();
+
+    if (result.success) {
+      showToast("Task u fshi me sukses", "success");
+      modal.classList.add("hidden");
+      loadBoardTasks();
+    } else {
+      showToast(result.error || "Task nuk u fshi", "error");
+    }
+
+  } catch (e) {
+    showToast("Gabim gjatë fshirjes", "error");
+  } finally {
+    confirmDelete = false;
   }
 });
 
 async function loadComments(taskId) {
-  const res = await fetch(`/taskboard/backend/comments/get_comments.php?task_id=${taskId}`);
+  const res = await fetch(`/taskboard/backend/api/comments/get_comments.php?task_id=${taskId}`);
   const comments = await res.json();
 
   commentsList.innerHTML = "";
@@ -438,11 +441,11 @@ addCommentBtn.addEventListener("click", async function () {
   const comment = commentInput.value.trim();
 
   if (!comment) {
-    alert("Comment cannot be empty");
+    showToast("Komenti nuk mund te jete bosh.", "error");
     return;
   }
 
-  const res = await fetch("/taskboard/backend/comments/add_comment.php", {
+  const res = await fetch("/taskboard/backend/api/comments/add_comment.php", {
     method: "POST",
     headers: {
       "Content-Type": "application/json"
@@ -459,13 +462,12 @@ addCommentBtn.addEventListener("click", async function () {
     commentInput.value = "";
     loadComments(editingTaskId);
   } else {
-    alert(result.error);
+    showToast(result.error || "Diçka shkoi gabim", "error");
   }
 });
 
-
 async function loadActivity(taskId) {
-  const res = await fetch(`/taskboard/backend/activity/get_activity.php?task_id=${taskId}`);
+  const res = await fetch(`/taskboard/backend/api/activity/get_activity.php?task_id=${taskId}`);
   const activities = await res.json();
 
   activityList.innerHTML = "";
@@ -485,4 +487,231 @@ async function loadActivity(taskId) {
       </div>
     `;
   });
+}
+
+async function loadFiles(taskId) {
+  const res = await fetch(`/taskboard/backend/api/files/get_files.php?task_id=${taskId}`);
+  const files = await res.json();
+
+  fileList.innerHTML = "";
+
+  if (files.length === 0) {
+    fileList.innerHTML = `<p style="color:#94a3b8;">No files</p>`;
+    return;
+  }
+
+  files.forEach(f => {
+    fileList.innerHTML += `
+      <div class="file-item">
+        <a href="/taskboard/backend/api/${f.file_path}" target="_blank">
+          ${f.file_name}
+        </a>
+      </div>
+    `;
+  });
+}
+
+uploadFileBtn.addEventListener("click", async () => {
+  if (!editingTaskId) return;
+
+  const file = fileInput.files[0];
+
+  if (!file) {
+    showToast("Selectt a file", "success");
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("task_id", editingTaskId);
+
+  const res = await fetch("/taskboard/backend/api/files/upload_file.php", {
+    method: "POST",
+    body: formData
+  });
+
+  const result = await res.json();
+
+  if (result.success) {
+    fileInput.value = "";
+    loadFiles(editingTaskId);
+  } else {
+    showToast(result.error || "Diçka shkoi gabim", "error");
+  }
+});
+
+searchInput.addEventListener("input", applyFilters);
+priorityFilter.addEventListener("change", applyFilters);
+projectFilter.addEventListener("change", applyFilters);
+assignedFilter.addEventListener("change", applyFilters);
+
+document.getElementById("logoutBtn").addEventListener("click", async function () {
+  await fetch("/taskboard/backend/api/auth/logout.php");
+  window.location.href = "login.html";
+});
+
+chooseFileBtn.addEventListener("click", () => {
+  fileInput.click();
+});
+
+fileInput.addEventListener("change", () => {
+  if (fileInput.files.length > 0) {
+    fileName.textContent = fileInput.files[0].name;
+  } else {
+    fileName.textContent = "No file selected";
+  }
+});
+
+function showToast(message, type = "info") {
+  const toastContainer = document.getElementById("toastContainer");
+
+  const toast = document.createElement("div");
+  toast.className = `toast ${type}`;
+  toast.textContent = message;
+
+  toastContainer.appendChild(toast);
+
+  setTimeout(() => {
+    toast.style.opacity = "0";
+    toast.style.transform = "translateX(30px)";
+
+    setTimeout(() => {
+      toast.remove();
+    }, 250);
+  }, 3000);
+}
+
+openProjectModalBtn.addEventListener("click", () => {
+  projectForm.reset();
+  projectModal.classList.remove("hidden");
+});
+
+closeProjectModal.addEventListener("click", () => {
+  projectModal.classList.add("hidden");
+});
+
+projectForm.addEventListener("submit", async function (e) {
+  e.preventDefault();
+
+  const data = {
+    name: document.getElementById("project_name").value.trim(),
+    description: document.getElementById("project_description").value.trim(),
+    start_date: document.getElementById("project_start_date").value || null,
+    end_date: document.getElementById("project_end_date").value || null,
+    status: document.getElementById("project_status").value
+  };
+
+  if (!data.name) {
+    showToast("Emri i projektit është i detyrueshëm", "error");
+    return;
+  }
+
+  const res = await fetch("/taskboard/backend/api/projects/create_project.php", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(data)
+  });
+
+  const result = await res.json();
+
+  if (result.success) {
+    showToast("Projekti u krijua me sukses", "success");
+    projectModal.classList.add("hidden");
+    loadProjectsModal();
+    loadBoardTasks();
+  } else {
+    showToast(result.error || "Projekti nuk u krijua", "error");
+  }
+});
+
+
+const sidebarLinks = document.querySelectorAll(".sidebar-link");
+const pageSections = document.querySelectorAll(".page-section");
+
+sidebarLinks.forEach(link => {
+  link.addEventListener("click", function () {
+    const page = link.dataset.page;
+
+    sidebarLinks.forEach(item => item.classList.remove("active"));
+    link.classList.add("active");
+
+    pageSections.forEach(section => {
+      section.classList.remove("active-page");
+    });
+
+    document.getElementById(`${page}Page`).classList.add("active-page");
+
+    if (page === "projects") {
+      loadProjectsPage();
+    }
+
+    if (page === "tasks") {
+      loadTasksPage();
+    }
+
+    if (page === "reports") {
+      loadReportsPage();
+    }
+  });
+});
+
+async function loadProjectsPage() {
+  const res = await fetch("/taskboard/backend/api/projects/get_projects.php");
+  const projects = await res.json();
+
+  const projectsList = document.getElementById("projectsList");
+  projectsList.innerHTML = "";
+
+  if (projects.length === 0) {
+    projectsList.innerHTML = `<p style="color:#94a3b8;">No projects found.</p>`;
+    return;
+  }
+
+  projects.forEach(project => {
+    projectsList.innerHTML += `
+      <div class="simple-card">
+        <h3>${project.name}</h3>
+        <p>${project.description || "No description"}</p>
+        <p>Status: ${project.status}</p>
+      </div>
+    `;
+  });
+}
+
+function loadTasksPage() {
+  const tasksList = document.getElementById("tasksList");
+  tasksList.innerHTML = "";
+
+  if (allTasks.length === 0) {
+    tasksList.innerHTML = `<p style="color:#94a3b8;">No tasks found.</p>`;
+    return;
+  }
+
+  allTasks.forEach(task => {
+    tasksList.innerHTML += `
+      <div class="simple-card">
+        <h3>${task.title}</h3>
+        <p>${task.description || "No description"}</p>
+        <p>Status: ${task.status}</p>
+        <p>Priority: ${task.priority}</p>
+        <p>Assigned to: ${task.assigned_name || "Unassigned"}</p>
+      </div>
+    `;
+  });
+}
+
+function loadReportsPage() {
+  document.getElementById("todoCount").textContent =
+    allTasks.filter(t => t.status === "todo").length;
+
+  document.getElementById("progressCount").textContent =
+    allTasks.filter(t => t.status === "in_progress").length;
+
+  document.getElementById("reviewCount").textContent =
+    allTasks.filter(t => t.status === "in_review").length;
+
+  document.getElementById("doneCount").textContent =
+    allTasks.filter(t => t.status === "done").length;
 }

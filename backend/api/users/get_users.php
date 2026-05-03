@@ -1,6 +1,5 @@
 <?php
-session_start();
-include "../config/db.php";
+include "../../middleware/auth_check.php";
 
 $result = $conn->query("SELECT user_id, full_name, email, role FROM users ORDER BY full_name ASC");
 

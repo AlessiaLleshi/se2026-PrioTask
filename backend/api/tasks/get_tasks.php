@@ -1,6 +1,5 @@
 <?php
-session_start();
-include "../config/db.php";
+include "../../middleware/auth_check.php";
 
 $user_id = $_SESSION['user_id'];
 

@@ -24,7 +24,7 @@ async function loadFormData() {
 }
 
 async function loadProjects() {
-  const response = await fetch("/taskboard/backend/projects/get_projects.php");
+  const response = await fetch("/taskboard/backend/api/projects/get_projects.php");
   const projects = await response.json();
 
   projectSelect.innerHTML = `<option value="">Select Project</option>`;
@@ -39,7 +39,7 @@ async function loadProjects() {
 }
 
 async function loadUsers() {
-  const response = await fetch("/taskboard/backend/users/get_users.php");
+  const response = await fetch("/taskboard/backend/api/users/get_users.php");
   const users = await response.json();
 
   assignedSelect.innerHTML = `<option value="">No assignee</option>`;
@@ -57,7 +57,7 @@ async function loadUsers() {
 }
 
 async function loadTask() {
-  const response = await fetch(`/taskboard/backend/tasks/get_task_details.php?id=${taskId}`);
+  const response = await fetch(`/taskboard/backend/api/tasks/get_task_details.php?id=${taskId}`);
   const task = await response.json();
 
   projectSelect.value = task.project_id;
@@ -86,8 +86,8 @@ taskForm.addEventListener("submit", async function (e) {
   };
 
   const url = taskId
-    ? "/taskboard/backend/tasks/update_task.php"
-    : "/taskboard/backend/tasks/create_task.php";
+    ? "/taskboard/backend/api/tasks/update_task.php"
+    : "/taskboard/backend/api/tasks/create_task.php";
 
   const response = await fetch(url, {
     method: "POST",
@@ -100,9 +100,9 @@ taskForm.addEventListener("submit", async function (e) {
   const result = await response.json();
 
   if (result.success) {
-    alert(result.message);
+    showToast(result.message || "Diçka shkoi gabim", "error");
     window.location.href = "dashboard.html";
   } else {
-    alert(result.error);
+    showToast(result.error || "Diçka shkoi gabim", "error");
   }
 });

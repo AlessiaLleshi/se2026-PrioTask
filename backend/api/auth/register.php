@@ -1,5 +1,5 @@
 <?php
-include "../config/db.php";
+include "../../config/db.php";
 
 $data = json_decode(file_get_contents("php://input"), true);
 
@@ -8,7 +8,7 @@ $email = $data['email'];
 $password = $data['password'];
 $role = $data['role'];
 
-// VALIDIM
+
 if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
     echo json_encode(["error" => "Email i pavlefshëm"]);
     exit;
@@ -19,10 +19,25 @@ if (!in_array($role, ['manager', 'employee'])) {
     exit;
 }
 
-// HASH PASSWORD
+if (strlen($password) < 8) {
+    echo json_encode(["error" => "Password duhet të ketë minimumi 8 karaktere"]);
+    exit;
+}
+
+if (!preg_match('/[A-Z]/', $password)) {
+    echo json_encode(["error" => "Password duhet të ketë të paktën një shkronjë të madhe"]);
+    exit;
+}
+
+if (!preg_match('/[0-9]/', $password)) {
+    echo json_encode(["error" => "Password duhet të ketë të paktën një numër"]);
+    exit;
+}
+
+
 $password_hash = password_hash($password, PASSWORD_BCRYPT);
 
-// INSERT
+
 $stmt = $conn->prepare("INSERT INTO users (full_name, email, password_hash, role) VALUES (?, ?, ?, ?)");
 $stmt->bind_param("ssss", $full_name, $email, $password_hash, $role);
 

@@ -1,6 +1,5 @@
 <?php
-session_start();
-include "../config/db.php";
+include "../../middleware/auth_check.php";
 
 $task_id = $_GET['task_id'];
 

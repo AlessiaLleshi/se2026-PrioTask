@@ -1,6 +1,5 @@
 <?php
-session_start();
-include "../config/db.php";
+include "../../middleware/auth_check.php";
 
 if (!isset($_SESSION['user_id']) || !isset($_SESSION['role'])) {
     echo json_encode([]);

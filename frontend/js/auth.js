@@ -9,7 +9,7 @@ if (registerForm) {
     const password = document.getElementById("password").value.trim();
     const role = document.getElementById("role").value;
 
-    const response = await fetch("/taskboard/backend/auth/register.php", {
+    const response = await fetch("/taskboard/backend/api/auth/register.php", {
       method: "POST",
       headers: {
         "Content-Type": "application/json"

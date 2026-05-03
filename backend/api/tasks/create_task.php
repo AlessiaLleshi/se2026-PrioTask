@@ -1,7 +1,7 @@
 <?php
-session_start();
-include "../config/db.php";
+include "../../middleware/auth_check.php";
 include "../activity/add_activity.php";
+include "../../helpers/create_notification.php";
 
 $data = json_decode(file_get_contents("php://input"), true);
 
@@ -39,13 +39,30 @@ $stmt->bind_param(
 
 if ($stmt->execute()) {
     $new_task_id = $stmt->insert_id;
-    addActivity($conn, $new_task_id, $_SESSION['user_id'], "Task created", $title);
+
+    $changes = [
+        "Task was created",
+        "Initial status: {$status}",
+        "Priority: {$priority}"
+    ];
+
+    addActivity($conn, $new_task_id, $_SESSION['user_id'], "Task created", implode(" | ", $changes));
+
+    $message = "Ju është caktuar një task i ri: " . $title;
+
+    if (!empty($assigned_to)) {
+        createNotification($conn, $assigned_to, $new_task_id, $project_id, $message);
+    }
+
+    if (!empty($reviewer_id) && $reviewer_id != $assigned_to) {
+        createNotification($conn, $reviewer_id, $new_task_id, $project_id, $message);
+    }
 
     echo json_encode([
         "success" => true,
-        "message" => "Task u krijua me sukses"
+        "message" => "Task u krijua me sukses",
+        "task_id" => $new_task_id
     ]);
 } else {
     echo json_encode(["error" => "Task nuk u krijua"]);
 }
-?>

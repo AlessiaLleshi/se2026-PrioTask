@@ -8,7 +8,7 @@ if (loginForm) {
     const password = document.getElementById("password").value.trim();
 
     try {
-      const response = await fetch("/taskboard/backend/auth/login.php", {
+      const response = await fetch("/taskboard/backend/api/auth/login.php", {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
@@ -33,7 +33,7 @@ if (loginForm) {
 
     } catch (err) {
       console.error(err);
-      alert("Error në lidhje me serverin");
+      showToast("Error ne lidhje me serverin", "error");
     }
   });
 }

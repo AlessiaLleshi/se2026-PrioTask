@@ -1,6 +1,5 @@
 <?php
-session_start();
-include "../config/db.php";
+include "../../middleware/auth_check.php";
 
 $data = json_decode(file_get_contents("php://input"), true);
 

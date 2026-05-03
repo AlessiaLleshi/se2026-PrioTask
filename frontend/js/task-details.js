@@ -6,7 +6,7 @@ const taskDetails = document.getElementById("taskDetails");
 loadTaskDetails();
 
 async function loadTaskDetails() {
-  const response = await fetch(`/taskboard/backend/tasks/get_task_details.php?id=${taskId}`);
+  const response = await fetch(`/taskboard/backend/api/tasks/get_task_details.php?id=${taskId}`);
   const task = await response.json();
 
   if (task.error) {

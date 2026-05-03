@@ -8,13 +8,13 @@
   <body>
     <div class="app-layout">
       <aside class="sidebar">
-        <div class="logo">Taskboard</div>
+        <div class="logo">PrioTask</div>
 
         <nav>
-          <a class="active">Board</a>
-          <a>Projects</a>
-          <a>Tasks</a>
-          <a>Reports</a>
+          <a class="sidebar-link active" data-page="board">Board</a>
+          <a class="sidebar-link" data-page="projects">Projects</a>
+          <a class="sidebar-link" data-page="tasks">Tasks</a>
+          <a class="sidebar-link" data-page="reports">Reports</a>
         </nav>
 
         <button id="logoutBtn">Logout</button>
@@ -26,110 +26,266 @@
             <h1 id="title">Dashboard</h1>
             <p id="subtitle">Manage your projects and tasks</p>
           </div>
-          <button id="openModalBtn" class="create-btn">+ Create Task</button>
+          <div class="topbar-actions">
+            <button id="openProjectModalBtn" class="create-btn manager-only">
+              + Create Project
+            </button>
+            <button id="openModalBtn" class="create-btn manager-only">
+              + Create Task
+            </button>
+          </div>
         </header>
+        <section id="boardPage" class="page-section active-page">
+          <section class="filters">
+            <input type="text" id="searchInput" placeholder="Search tasks..." />
 
-        <section class="filters">
-          <input type="text" id="searchInput" placeholder="Search tasks..." />
+            <select id="priorityFilter">
+              <option value="">All priorities</option>
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+            </select>
 
-          <select id="priorityFilter">
-            <option value="">All priorities</option>
-            <option value="low">Low</option>
-            <option value="medium">Medium</option>
-            <option value="high">High</option>
-          </select>
+            <select id="projectFilter">
+              <option value="">All projects</option>
+            </select>
 
-          <select id="projectFilter">
-            <option value="">All projects</option>
-          </select>
-        </section>
+            <select id="assignedFilter">
+              <option value="">All assignees</option>
+            </select>
+          </section>
 
-        <section class="board">
-          <div id="taskModal" class="modal hidden">
-            <div class="modal-content">
-              <h2 id="modalTitle">Create Task</h2>
+          <section class="board">
+            <div id="taskModal" class="modal hidden">
+              <div class="modal-content">
+                <h2 id="modalTitle">Create Task</h2>
 
-              <form id="modalTaskForm">
-                <select id="m_project_id"></select>
+                <form id="modalTaskForm">
+                  <select id="m_project_id"></select>
 
-                <input type="text" id="m_title" placeholder="Title" required />
+                  <input
+                    type="text"
+                    id="m_title"
+                    placeholder="Title"
+                    required
+                  />
 
-                <textarea
-                  id="m_description"
-                  placeholder="Description"
-                ></textarea>
+                  <textarea
+                    id="m_description"
+                    placeholder="Description"
+                  ></textarea>
 
-                <select id="m_priority">
-                  <option value="low">Low</option>
-                  <option value="medium">Medium</option>
-                  <option value="high">High</option>
-                </select>
+                  <select id="m_priority">
+                    <option value="low">Low</option>
+                    <option value="medium">Medium</option>
+                    <option value="high">High</option>
+                  </select>
 
-                <select id="m_status">
-                  <option value="todo">To Do</option>
-                  <option value="in_progress">In Progress</option>
-                  <option value="in_review">In Review</option>
-                  <option value="done">Done</option>
-                </select>
+                  <select id="m_status">
+                    <option value="todo">To Do</option>
+                    <option value="in_progress">In Progress</option>
+                    <option value="in_review">In Review</option>
+                    <option value="done">Done</option>
+                  </select>
 
-                <select id="m_assigned_to"></select>
-                <select id="m_reviewer_id"></select>
+                  <select id="m_assigned_to"></select>
+                  <select id="m_reviewer_id"></select>
 
-                <input type="date" id="m_due_date" class="date-input" />
+                  <input type="date" id="m_due_date" class="date-input" />
 
-                <div id="commentsSection" class="comments-section hidden">
-                  <h3>Comments</h3>
-                
-                  <div id="commentsList" class="comments-list"></div>
-                
-                  <div class="comment-form">
-                    <textarea id="commentInput" placeholder="Write a comment..."></textarea>
-                    <button type="button" id="addCommentBtn" class="btn btn-primary">Add Comment</button>
+                  <div id="filesSection" class="files-section hidden">
+                    <h3>Attachments</h3>
+
+                    <div id="fileList" class="file-list"></div>
+
+                    <div class="file-upload">
+                      <input type="file" id="fileInput" hidden />
+
+                      <button
+                        type="button"
+                        id="chooseFileBtn"
+                        class="btn btn-secondary"
+                      >
+                        Choose file
+                      </button>
+
+                      <span id="fileName" class="file-name"
+                        >No file selected</span
+                      >
+
+                      <button
+                        type="button"
+                        id="uploadFileBtn"
+                        class="btn btn-primary"
+                      >
+                        Upload
+                      </button>
+                    </div>
                   </div>
-                </div>
 
-                <div id="activitySection" class="activity-section hidden">
-                  <h3>Activity</h3>
-                  <div id="activityList" class="activity-list"></div>
+                  <div id="commentsSection" class="comments-section hidden">
+                    <h3>Comments</h3>
+
+                    <div id="commentsList" class="comments-list"></div>
+
+                    <div class="comment-form">
+                      <textarea
+                        id="commentInput"
+                        placeholder="Write a comment..."
+                      ></textarea>
+                      <button
+                        type="button"
+                        id="addCommentBtn"
+                        class="btn btn-primary"
+                      >
+                        Add Comment
+                      </button>
+                    </div>
+                  </div>
+
+                  <div id="activitySection" class="activity-section hidden">
+                    <h3>Activity</h3>
+                    <div id="activityList" class="activity-list"></div>
+                  </div>
+                </form>
+                <div class="modal-actions">
+                  <button
+                    type="submit"
+                    form="modalTaskForm"
+                    class="btn btn-primary"
+                  >
+                    Save
+                  </button>
+                  <button
+                    type="button"
+                    id="deleteTaskBtn"
+                    class="btn btn-danger"
+                  >
+                    Delete
+                  </button>
+                  <button
+                    type="button"
+                    id="closeModal"
+                    class="btn btn-secondary"
+                  >
+                    Cancel
+                  </button>
                 </div>
-              </form>
-              <div class="modal-actions">
-                <button type="submit" form="modalTaskForm" class="btn btn-primary">Save</button>                <button type="button" id="deleteTaskBtn" class="btn btn-danger">Delete</button>
-                <button type="button" id="closeModal" class="btn btn-secondary">Cancel</button>
               </div>
             </div>
-          </div>
-          <div class="column">
-            <h2>To Do</h2>
-            <div id="todoTasks" class="task-list" data-status="todo"></div>
-          </div>
 
-          <div class="column">
-            <h2>In Progress</h2>
-            <div
-              id="progressTasks"
-              class="task-list"
-              data-status="in_progress"
-            ></div>
-          </div>
+            <div id="projectModal" class="modal hidden">
+              <div class="modal-content small-modal">
+                <h2>Create Project</h2>
 
-          <div class="column">
-            <h2>In Review</h2>
-            <div
-              id="reviewTasks"
-              class="task-list"
-              data-status="in_review"
-            ></div>
-          </div>
+                <form id="projectForm">
+                  <input
+                    type="text"
+                    id="project_name"
+                    placeholder="Project name"
+                    required
+                  />
 
-          <div class="column">
-            <h2>Done</h2>
-            <div id="doneTasks" class="task-list" data-status="done"></div>
+                  <textarea
+                    id="project_description"
+                    placeholder="Project description"
+                  ></textarea>
+
+                  <input type="date" id="project_start_date" />
+                  <input type="date" id="project_end_date" />
+
+                  <select id="project_status">
+                    <option value="planned">Planned</option>
+                    <option value="active">Active</option>
+                    <option value="completed">Completed</option>
+                  </select>
+
+                  <div class="modal-actions">
+                    <button type="submit" class="btn btn-primary">
+                      Save Project
+                    </button>
+                    <button
+                      type="button"
+                      id="closeProjectModal"
+                      class="btn btn-secondary"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <div class="column">
+              <h2>To Do</h2>
+              <div id="todoTasks" class="task-list" data-status="todo"></div>
+            </div>
+
+            <div class="column">
+              <h2>In Progress</h2>
+              <div
+                id="progressTasks"
+                class="task-list"
+                data-status="in_progress"
+              ></div>
+            </div>
+
+            <div class="column">
+              <h2>In Review</h2>
+              <div
+                id="reviewTasks"
+                class="task-list"
+                data-status="in_review"
+              ></div>
+            </div>
+
+            <div class="column">
+              <h2>Done</h2>
+              <div id="doneTasks" class="task-list" data-status="done"></div>
+            </div>
+          </section>
+        </section>
+        <section id="projectsPage" class="page-section">
+          <h2>Projects</h2>
+          <p class="page-subtitle">Projektet që menaxhon ose ku je pjesë.</p>
+          <div id="projectsList" class="simple-list"></div>
+        </section>
+        
+        <section id="tasksPage" class="page-section">
+          <h2>Tasks</h2>
+          <p class="page-subtitle">Lista e të gjitha task-eve.</p>
+          <div id="tasksList" class="simple-list"></div>
+        </section>
+        
+        <section id="reportsPage" class="page-section">
+          <h2>Reports</h2>
+          <p class="page-subtitle">Përmbledhje e statusit të task-eve.</p>
+        
+          <div class="report-grid">
+            <div class="report-card">
+              <span>To Do</span>
+              <strong id="todoCount">0</strong>
+            </div>
+        
+            <div class="report-card">
+              <span>In Progress</span>
+              <strong id="progressCount">0</strong>
+            </div>
+        
+            <div class="report-card">
+              <span>In Review</span>
+              <strong id="reviewCount">0</strong>
+            </div>
+        
+            <div class="report-card">
+              <span>Done</span>
+              <strong id="doneCount">0</strong>
+            </div>
           </div>
         </section>
       </main>
     </div>
-
-    <script src="../js/dashboard.js"></script>
+    <div id="toastContainer" class="toast-container"></div>
+    <script type="module" src="../js/dashboard.js"></script>
   </body>
 </html>
