@@ -40,6 +40,20 @@ $stmt->bind_param(
 if ($stmt->execute()) {
     $new_task_id = $stmt->insert_id;
 
+    $label_ids = $data['label_ids'] ?? [];
+
+    if (!empty($label_ids)) {
+        $labelStmt = $conn->prepare("
+        INSERT INTO task_labels (task_id, label_id)
+        VALUES (?, ?)
+    ");
+
+        foreach ($label_ids as $label_id) {
+            $labelStmt->bind_param("ii", $new_task_id, $label_id);
+            $labelStmt->execute();
+        }
+    }
+
     $changes = [
         "Task was created",
         "Initial status: {$status}",

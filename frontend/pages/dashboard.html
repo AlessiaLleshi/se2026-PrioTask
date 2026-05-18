@@ -82,6 +82,11 @@
                     <option value="high">High</option>
                   </select>
 
+                  <div class="label-picker">
+                    <label class="field-label">Labels</label>
+                    <div id="labelsContainer" class="labels-container"></div>
+                  </div>
+                  
                   <select id="m_status">
                     <option value="todo">To Do</option>
                     <option value="in_progress">In Progress</option>
@@ -152,6 +157,7 @@
                 <div class="modal-actions">
                   <button
                     type="submit"
+                    id="saveTaskBtn"
                     form="modalTaskForm"
                     class="btn btn-primary"
                   >
@@ -259,8 +265,12 @@
         </section>
         
         <section id="reportsPage" class="page-section">
-          <h2>Reports</h2>
-          <p class="page-subtitle">Përmbledhje e statusit të task-eve.</p>
+          <div class="page-header">
+            <div>
+              <h2>Reports</h2>
+              <p class="page-subtitle">Overview of task progress and workload.</p>
+            </div>
+          </div>
         
           <div class="report-grid">
             <div class="report-card">
@@ -281,6 +291,63 @@
             <div class="report-card">
               <span>Done</span>
               <strong id="doneCount">0</strong>
+            </div>
+          </div>
+        
+          <div class="report-chart-card">
+            <div class="chart-header">
+              <div>
+                <h3>Overall Progress</h3>
+                <p id="overallProgress">0% completed</p>
+              </div>
+            </div>
+        
+            <div class="overall-progress-bar">
+              <div id="overallProgressBar" class="overall-progress-fill"></div>
+            </div>
+          </div>
+        
+          <div class="report-chart-card">
+            <h3>Task Status Overview</h3>
+        
+            <div class="chart-row">
+              <div class="chart-label">
+                <span>To Do</span>
+                <strong id="todoPercent">0%</strong>
+              </div>
+              <div class="chart-bar">
+                <div id="todoBar" class="chart-fill todo-fill"></div>
+              </div>
+            </div>
+        
+            <div class="chart-row">
+              <div class="chart-label">
+                <span>In Progress</span>
+                <strong id="progressPercent">0%</strong>
+              </div>
+              <div class="chart-bar">
+                <div id="progressBar" class="chart-fill progress-fill-report"></div>
+              </div>
+            </div>
+        
+            <div class="chart-row">
+              <div class="chart-label">
+                <span>In Review</span>
+                <strong id="reviewPercent">0%</strong>
+              </div>
+              <div class="chart-bar">
+                <div id="reviewBar" class="chart-fill review-fill"></div>
+              </div>
+            </div>
+        
+            <div class="chart-row">
+              <div class="chart-label">
+                <span>Done</span>
+                <strong id="donePercent">0%</strong>
+              </div>
+              <div class="chart-bar">
+                <div id="doneBar" class="chart-fill done-fill"></div>
+              </div>
             </div>
           </div>
         </section>
