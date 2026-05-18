@@ -448,21 +448,39 @@ async function loadComments(taskId) {
   const res = await fetch(
     `/taskboard/backend/api/comments/get_comments.php?task_id=${taskId}`
   );
+
   const comments = await res.json();
 
   commentsList.innerHTML = "";
 
   if (comments.length === 0) {
-    commentsList.innerHTML = `<p style="color:#94a3b8;">No comments yet.</p>`;
+    commentsList.innerHTML = `
+      <div class="comments-empty">
+        No comments yet. Be the first to add one.
+      </div>
+    `;
     return;
   }
 
   comments.forEach((c) => {
+    const initial = c.full_name
+      ? c.full_name.charAt(0).toUpperCase()
+      : "U";
+
     commentsList.innerHTML += `
       <div class="comment-card">
-        <strong>${c.full_name}</strong>
-        <p>${c.comment}</p>
-        <small>${c.created_at}</small>
+        <div class="comment-avatar">
+          ${initial}
+        </div>
+
+        <div class="comment-content">
+          <div class="comment-header">
+            <strong>${c.full_name}</strong>
+            <small>${c.created_at}</small>
+          </div>
+
+          <p>${c.comment}</p>
+        </div>
       </div>
     `;
   });
@@ -549,12 +567,19 @@ async function loadFiles(taskId) {
 }
 
 uploadFileBtn.addEventListener("click", async () => {
-  if (!editingTaskId) return;
+  console.log("Upload clicked");
+  console.log("editingTaskId:", editingTaskId);
+  console.log("selected file:", fileInput.files[0]);
+
+  if (!editingTaskId) {
+    showToast("Task ID mungon. Hape task-un në editim para upload-it.", "error");
+    return;
+  }
 
   const file = fileInput.files[0];
 
   if (!file) {
-    showToast("Selectt a file", "success");
+    showToast("Zgjidh një file për ta ngarkuar", "error");
     return;
   }
 
@@ -562,18 +587,39 @@ uploadFileBtn.addEventListener("click", async () => {
   formData.append("file", file);
   formData.append("task_id", editingTaskId);
 
-  const res = await fetch("/taskboard/backend/api/files/upload_file.php", {
-    method: "POST",
-    body: formData,
-  });
+  try {
+    const res = await fetch("/taskboard/backend/api/files/upload_file.php", {
+      method: "POST",
+      body: formData,
+    });
 
-  const result = await res.json();
+    const text = await res.text();
+    console.log("Upload raw response:", text);
 
-  if (result.success) {
-    fileInput.value = "";
-    loadFiles(editingTaskId);
-  } else {
-    showToast(result.error || "Diçka shkoi gabim", "error");
+    let result;
+
+    try {
+      result = JSON.parse(text);
+    } catch (jsonError) {
+      console.error("Response is not valid JSON:", text);
+      showToast("PHP nuk po kthen JSON të saktë. Kontrollo upload_file.php", "error");
+      return;
+    }
+
+    if (result.success) {
+      fileInput.value = "";
+      fileName.textContent = "No file selected";
+
+      await loadFiles(editingTaskId);
+
+      showToast("File u ngarkua me sukses", "success");
+    } else {
+      showToast(result.error || "File nuk u ngarkua", "error");
+    }
+
+  } catch (error) {
+    console.error("Upload error:", error);
+    showToast("Gabim gjatë ngarkimit të file-it", "error");
   }
 });
 
