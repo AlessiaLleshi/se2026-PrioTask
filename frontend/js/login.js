@@ -1,3 +1,5 @@
+import { showToast } from "./ui/toast.js";
+
 const loginForm = document.getElementById("loginForm");
 
 if (loginForm) {
@@ -6,6 +8,11 @@ if (loginForm) {
 
     const email = document.getElementById("email").value.trim();
     const password = document.getElementById("password").value.trim();
+
+    if (!email || !password) {
+      showToast("Email dhe password janë të detyrueshme", "error");
+      return;
+    }
 
     try {
       const response = await fetch("/taskboard/backend/api/auth/login.php", {
@@ -19,21 +26,23 @@ if (loginForm) {
       const result = await response.json();
 
       if (result.success) {
+        showToast("Login u krye me sukses", "success");
 
-        // redirect sipas role
-        if (result.role === "manager") {
-          window.location.href = "dashboard.html?role=manager";
-        } else {
-          window.location.href = "dashboard.html?role=employee";
-        }
+        setTimeout(() => {
+          if (result.role === "manager") {
+            window.location.href = "dashboard.html?role=manager";
+          } else {
+            window.location.href = "dashboard.html?role=employee";
+          }
+        }, 500);
 
       } else {
-        document.getElementById("message").textContent = result.error;
+        showToast(result.error || "Email ose password i gabuar", "error");
       }
 
     } catch (err) {
       console.error(err);
-      showToast("Error ne lidhje me serverin", "error");
+      showToast("Gabim në lidhje me serverin", "error");
     }
   });
 }

@@ -60,44 +60,60 @@ if ($stmt->execute()) {
     if ($oldTask['title'] !== $title) {
         $changes[] = "Title changed from '{$oldTask['title']}' to '{$title}'";
     }
-    
+
     if ($oldTask['status'] !== $status) {
         $changes[] = "Status changed from '{$oldTask['status']}' to '{$status}'";
     }
-    
+
     if ($oldTask['priority'] !== $priority) {
         $changes[] = "Priority changed from '{$oldTask['priority']}' to '{$priority}'";
     }
-    
+
     if ($oldTask['due_date'] !== $due_date) {
         $changes[] = "Due date changed from '{$oldTask['due_date']}' to '{$due_date}'";
     }
-    
+
     if ($oldTask['assigned_to'] != $assigned_to) {
         $changes[] = "Assignee changed";
     }
-    
+
     if ($oldTask['reviewer_id'] != $reviewer_id) {
         $changes[] = "Reviewer changed";
     }
-    
+
     $details = !empty($changes) ? implode(" | ", $changes) : "No visible changes";
-    
+
     addActivity($conn, $task_id, $_SESSION['user_id'], "Task updated", $details);
-    
+
     $message = "Task u përditësua: " . $title;
 
     if (!empty($assigned_to)) {
         createNotification($conn, $assigned_to, $task_id, $project_id, $message);
     }
-    
+
     if (!empty($reviewer_id) && $reviewer_id != $assigned_to) {
         createNotification($conn, $reviewer_id, $task_id, $project_id, $message);
     }
-    
+
+    $label_ids = $data['label_ids'] ?? [];
+
+    $deleteLabels = $conn->prepare("DELETE FROM task_labels WHERE task_id = ?");
+    $deleteLabels->bind_param("i", $task_id);
+    $deleteLabels->execute();
+
+    if (!empty($label_ids)) {
+        $labelStmt = $conn->prepare("
+        INSERT INTO task_labels (task_id, label_id)
+        VALUES (?, ?)
+    ");
+
+        foreach ($label_ids as $label_id) {
+            $labelStmt->bind_param("ii", $task_id, $label_id);
+            $labelStmt->execute();
+        }
+    }
     echo json_encode([
         "success" => true,
         "message" => "Task u përditësua me sukses"
     ]);
 }
-?>
