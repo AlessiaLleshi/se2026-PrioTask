@@ -1,5 +1,6 @@
 <?php
 include "../../middleware/auth_check.php";
+include "../../middleware/manager_check.php";
 
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'manager') {
     echo json_encode(["error" => "Nuk ke akses për të krijuar projekt"]);

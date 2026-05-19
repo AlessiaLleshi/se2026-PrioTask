@@ -1,6 +1,7 @@
 <?php
 include "../../middleware/auth_check.php";
 include "../activity/add_activity.php";
+include "../../middleware/manager_check.php";
 include "../../helpers/create_notification.php";
 
 $data = json_decode(file_get_contents("php://input"), true);
